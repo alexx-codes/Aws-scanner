@@ -13,11 +13,12 @@ try:
     print(f"Account ID:  {identity['Account']}")
 except NoCredentialsError:
     print("No credentials found. Run 'aws configure' first.")
+    exit()
 except ClientError as e:
     print(f"AWS rejected the request: {e}")
+    exit()
 
-    if NoCredentialsError or ClientError:
-        exit()
+
 
 
 
