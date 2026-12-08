@@ -73,7 +73,7 @@ try:
             algorithm = encryption['ServerSideEncryptionConfiguration']['Rules'][0]['ApplyServerSideEncryptionByDefault']['SSEAlgorithm']
             print (f"PASS: {bucket['Name']} Encryption Enabled with {algorithm}")
         except ClientError as e:
-            if e.response ['Error']['Code'] == 'ServerSideEncryptionConfigurationNotFound':
+            if e.response ['Error']['Code'] == 'ServerSideEncryptionConfigurationNotFoundError':
                 print (f"FAIL: {bucket['Name']} Encryption Disabled {e.response['Error']['Code']}")    
             else:
                 print (f"FAIL: {bucket['Name']} {e.response['Error']['Code']}")
