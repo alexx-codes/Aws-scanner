@@ -5,7 +5,6 @@ session = boto3.Session()
 sts = session.client("sts")
 s3 = session.client("s3")
 iam = session.client("iam")
-
 #Confirming AWS credentials are valid before running any security checks
 try:
     identity = sts.get_caller_identity()
@@ -17,7 +16,29 @@ except NoCredentialsError:
 except ClientError as e:
     print(f"AWS rejected the request: {e}")
     exit()
+    
+#Checks for default server side encryption on buckets and encryption type
+def check_encryption(s3, bucket_name):
+    try:
+        encryption = s3.get_bucket_encryption(Bucket=bucket_name)
+        algorithm = encryption['ServerSideEncryptionConfiguration']['Rules'][0]['ApplyServerSideEncryptionByDefault']['SSEAlgorithm']
+        return (f"PASS: {bucket_name} Encryption Enabled with {algorithm}")
+    except ClientError as e:
+        if e.response ['Error']['Code'] == 'ServerSideEncryptionConfigurationNotFoundError':
+            return (f"FAIL: {bucket_name} Encryption Disabled {e.response['Error']['Code']}")    
+        else:
+            return (f"FAIL: {bucket_name} {e.response['Error']['Code']}")
 
+        
+def check_setting(name, value):
+     if value == True:
+          return (f"Check PASS for {name}")
+     else:
+          return (f"Check FAIL for {name}")
+
+     
+
+ 
 
 
 
@@ -28,28 +49,32 @@ try:
     for bucket in response['Buckets']:
         print(bucket['Name'])
 
-    #Confirms IAM public-access-block settings block public ACLs and policies at the bucket level
-    
+       #Confirms IAM public-access-block settings block public ACLs and policies at the bucket level
+
         try:
             public_access = s3.get_public_access_block(Bucket=bucket['Name'])
-            if public_access['PublicAccessBlockConfiguration']['BlockPublicAcls']:
+            public_block_access = public_access['PublicAccessBlockConfiguration']
+        
+        
+
+            if public_block_access['BlockPublicAcls']:
                 print (f"PASS: {bucket['Name']} BlockPublicAcls is enabled")
             else:
                 print (f"FAIL: {bucket['Name']} BlockPublicAcls is disabled")
     
-            if public_access['PublicAccessBlockConfiguration']['IgnorePublicAcls']:
+            if public_block_access['IgnorePublicAcls']:
                 print(f"PASS: {bucket['Name']} IgnorePublicAcls is enabled")
     
             else:
                 print (f"FAIL:{bucket['Name']} IgnorePublicAcls is disabled")
 
-            if public_access['PublicAccessBlockConfiguration']['BlockPublicPolicy']:
+            if public_block_access['BlockPublicPolicy']:
                 print(f"PASS: {bucket['Name']} BlockPublicPolicy is enabled")
     
             else:
                 print (f"FAIL: {bucket['Name']} BlockPublicPolicy is disabled")
 
-            if public_access['PublicAccessBlockConfiguration']['RestrictPublicBuckets']:
+            if public_block_access['RestrictPublicBuckets']:
                 print (f"PASS: {bucket['Name']} RestrictPublicBuckets is enabled")
     
             else:
@@ -61,25 +86,14 @@ try:
         
             else:
                 print (f"FAIL: {bucket['Name']} {e.response ['Error']['Code']}")
-    
-            
 
-    
-    
-    
-#Checks for default server side encryption on buckets and encryption type
-        try:
-            encryption = s3.get_bucket_encryption(Bucket=bucket['Name'])
-            algorithm = encryption['ServerSideEncryptionConfiguration']['Rules'][0]['ApplyServerSideEncryptionByDefault']['SSEAlgorithm']
-            print (f"PASS: {bucket['Name']} Encryption Enabled with {algorithm}")
-        except ClientError as e:
-            if e.response ['Error']['Code'] == 'ServerSideEncryptionConfigurationNotFoundError':
-                print (f"FAIL: {bucket['Name']} Encryption Disabled {e.response['Error']['Code']}")    
-            else:
-                print (f"FAIL: {bucket['Name']} {e.response['Error']['Code']}")
+        print(check_encryption(s3, bucket['Name']))
+
 
 except ClientError as e:
-    print (f"Failed to list buckets: {e}")  
+        print("Fails to list bucket")
+
+
 
 
 # Gets account summary and checks for root access keys and if MFA is enabled
